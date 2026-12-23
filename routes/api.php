@@ -63,3 +63,8 @@ Route::group([
     Route::post('guests/scan_tickets', 'Guests\ScanTicketsController@index')
          ->name('guests.scan_tickets.index');
 });
+
+// The app asks here instead of the ticket shop, so it needs no shop credentials
+Route::post('api/v2/tickets/lookup', \Partymeister\Core\Http\Controllers\Api\V2\TicketLookupController::class)
+     ->middleware('throttle:60,1')
+     ->name('api.v2.tickets.lookup');

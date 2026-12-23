@@ -28,6 +28,7 @@ return [
     'badge_info'                  => 'Remember to give the guest his/her badge!',
     'ticket_code_info_vue'        => 'Is the ticket code <b>:ticket_code</b> correct?',
     'scan_tickets'                => 'Scan tickets',
+    'ticket_revoked'              => 'Ticket :ticket_code was cancelled in the shop!',
     'ticket_code_not_found'       => 'Ticket code (:ticket_code) not found!',
     'ticket_code_already_scanned' => 'Ticket code (:ticket_code) already scanned at :date!',
     'guest_already_arrived'       => 'Guest was already marked as \'arrived\' on :date',

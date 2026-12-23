@@ -7,6 +7,7 @@ use Illuminate\Support\ServiceProvider;
 use Partymeister\Core\Console\Commands\PartymeisterCoreCheckCallbacksCommand;
 use Partymeister\Core\Console\Commands\PartymeisterCoreImportTicketsApiCommand;
 use Partymeister\Core\Console\Commands\PartymeisterCoreImportTicketsCSVCommand;
+use Partymeister\Core\Console\Commands\PartymeisterCoreImportTicketsPretixCommand;
 use Partymeister\Core\Console\Commands\PartymeisterCoreImportTimetableFromWebsiteCommand;
 use Partymeister\Core\Http\Middleware\Frontend\Visitor;
 use Partymeister\Core\Models\Callback;
@@ -129,6 +130,7 @@ class PartymeisterServiceProvider extends ServiceProvider
             $this->commands([
                 PartymeisterCoreImportTicketsApiCommand::class,
                 PartymeisterCoreImportTicketsCSVCommand::class,
+                PartymeisterCoreImportTicketsPretixCommand::class,
                 PartymeisterCoreCheckCallbacksCommand::class,
                 PartymeisterCoreImportTimetableFromWebsiteCommand::class,
             ]);

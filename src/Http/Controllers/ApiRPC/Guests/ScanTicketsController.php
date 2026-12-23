@@ -27,6 +27,12 @@ class ScanTicketsController extends ApiController
             ], 404);
         }
 
+        if (! is_null($guest->ticket_revoked_at)) {
+            return response()->json([
+                'error' => trans('partymeister-core::backend/guests.ticket_revoked', ['ticket_code' => $request->get('ticket_code')]),
+            ], 404);
+        }
+
         if ($guest->ticket_code_scanned) {
             return response()->json([
                 'error' => trans('partymeister-core::backend/guests.ticket_code_already_scanned', [
