@@ -23,20 +23,20 @@ class ScanTicketsController extends ApiController
                       ->first();
         if (is_null($guest)) {
             return response()->json([
-                'error' => trans('partymeister-core::backend/guests.ticket_code_not_found', ['ticket_code' => $request->get('ticket_code')]),
+                'error' => trans('partymeister-core::backend/guests.ticket_code_not_found', ['ticket_code' => e($request->get('ticket_code'))]),
             ], 404);
         }
 
         if (! is_null($guest->ticket_revoked_at)) {
             return response()->json([
-                'error' => trans('partymeister-core::backend/guests.ticket_revoked', ['ticket_code' => $request->get('ticket_code')]),
+                'error' => trans('partymeister-core::backend/guests.ticket_revoked', ['ticket_code' => e($request->get('ticket_code'))]),
             ], 404);
         }
 
         if ($guest->ticket_code_scanned) {
             return response()->json([
                 'error' => trans('partymeister-core::backend/guests.ticket_code_already_scanned', [
-                    'ticket_code' => $request->get('ticket_code'),
+                    'ticket_code' => e($request->get('ticket_code')),
                     'date'        => $guest->arrived_at,
                 ]),
             ], 404);
@@ -51,16 +51,17 @@ class ScanTicketsController extends ApiController
         $guest->arrived_at = date('Y-m-d H:i:s');
         $guest->save();
 
+        // The page inserts these texts as HTML, and names come from the buyers
         $response = [];
-        $response['success'] = '<b>'.$guest->ticket_type.'</b> ('.$guest->ticket_code.')';
+        $response['success'] = '<b>'.e($guest->ticket_type).'</b> ('.e($guest->ticket_code).')';
 
         $response['name'] = '';
 
         if ($guest->name != '') {
             if ($guest->company != '') {
-                $response['name'] .= '<b>'.$guest->name.' ('.$guest->company.')</b>';
+                $response['name'] .= '<b>'.e($guest->name).' ('.e($guest->company).')</b>';
             } else {
-                $response['name'] .= '<b>'.$guest->name.'</b>';
+                $response['name'] .= '<b>'.e($guest->name).'</b>';
             }
         }
 
@@ -75,7 +76,7 @@ class ScanTicketsController extends ApiController
         }
 
         if ($guest->comment != '') {
-            $response['info'] .= '<p>'.nl2br($guest->comment).'</p>';
+            $response['info'] .= '<p>'.nl2br(e($guest->comment)).'</p>';
         }
 
         if ($response['info'] == '') {

@@ -31,8 +31,9 @@ class PartymeisterCoreImportTicketsPretixCommand extends Command
             // Everything is read before anything is changed
             $items = $pretix->items();
             $orders = $pretix->orders();
+            [$valid, $revoked] = DB::transaction(fn () => $this->import($items, $orders));
         } catch (Throwable $e) {
-            // The message may quote the answer, which contains names and addresses
+            // The message may quote names and addresses, from the answer or from a query
             $reason = $e instanceof RequestException ? 'HTTP '.$e->response->status() : get_class($e);
             Log::warning('pretix import failed, nothing was changed: '.$reason);
             $this->error('pretix import failed, nothing was changed: '.$reason);
@@ -40,35 +41,42 @@ class PartymeisterCoreImportTicketsPretixCommand extends Command
             return self::FAILURE;
         }
 
-        $valid = 0;
-        $revoked = 0;
-        DB::transaction(function () use ($items, $orders, &$valid, &$revoked) {
-            foreach ($orders as $order) {
-                foreach ($order['positions'] as $position) {
-                    $item = $items[$position['item']] ?? null;
-                    $type = $this->text($item['name'] ?? '');
-                    $isRemote = stripos($type, 'remote') !== false;
-
-                    if (! $isRemote && ! ($item['admission'] ?? false)) {
-                        continue;
-                    }
-
-                    if ($this->isValid($order, $position)) {
-                        $this->saveAccessKey($position, $isRemote);
-                        if (! $isRemote) {
-                            $this->saveGuest($order, $position, $type);
-                        }
-                        $valid++;
-                    } else {
-                        $revoked += $this->revoke($position);
-                    }
-                }
-            }
-        });
-
         $this->info($valid.' valid tickets, '.$revoked.' revoked');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * @return array{int, int} valid and newly revoked tickets
+     */
+    private function import(array $items, array $orders): array
+    {
+        $valid = 0;
+        $revoked = 0;
+        foreach ($orders as $order) {
+            foreach ($order['positions'] as $position) {
+                $item = $items[$position['item']] ?? null;
+                $type = $this->text($item['name'] ?? '');
+                $isRemote = stripos($type, 'remote') !== false;
+                $isTicket = ($isRemote || ($item['admission'] ?? false)) && $this->isValid($order, $position);
+
+                if ($isTicket) {
+                    $this->saveAccessKey($position, $isRemote);
+                    $valid++;
+                } else {
+                    $this->revokeAccessKey($position);
+                }
+
+                // Also covers a ticket that was changed to remote or to another product
+                if ($isTicket && ! $isRemote) {
+                    $this->saveGuest($order, $position, $type);
+                } else {
+                    $revoked += $this->revokeGuest($position);
+                }
+            }
+        }
+
+        return [$valid, $revoked];
     }
 
     private function isValid(array $order, array $position): bool
@@ -115,11 +123,14 @@ class PartymeisterCoreImportTicketsPretixCommand extends Command
         ])->save();
     }
 
-    private function revoke(array $position): int
+    private function revokeAccessKey(array $position): void
     {
         // Someone who has already registered keeps the account
         AccessKey::where('pretix_position_id', $position['id'])->whereNull('visitor_id')->delete();
+    }
 
+    private function revokeGuest(array $position): int
+    {
         return Guest::where('pretix_position_id', $position['id'])
                     ->whereNull('ticket_revoked_at')
                     ->update(['ticket_revoked_at' => now()]);
