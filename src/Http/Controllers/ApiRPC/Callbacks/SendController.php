@@ -37,7 +37,7 @@ class SendController extends ApiController
         $callback = Callback::where('hash', $hash)
                             ->first();
         if (is_null($callback)) {
-            return response(404);
+            return response('Callback does not exist', 404);
         }
 
         if ($callback->has_fired) {

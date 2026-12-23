@@ -65,6 +65,7 @@ Route::group([
     'namespace'  => 'Partymeister\Core\Http\Controllers\Backend\Component',
     'middleware' => [
         'web',
+        'web_auth',
     ],
 ], function () {
     Route::get('schedules', 'ComponentSchedulesController@create')
